@@ -13,6 +13,8 @@ the replay renders to a 1080p video or a 1080x1920 Short with the game's own sou
 | [Claude Haiku's diver was sinking and it never noticed](https://youtu.be/BvVJ7KZmKHc) | Short |
 | [Claude Sonnet took on Jaws with its last life](https://youtu.be/H6fzkuwyoK0) | Short |
 | [Down to one life, Claude Opus kept hunting](https://youtu.be/xF0iz1AgolM) | Short |
+| [Claude Opus lost its first life without scoring a point](https://youtu.be/3AIai938pPI) | Short |
+| [Claude Sonnet scored 560 on its first dive, then Jaws showed up](https://youtu.be/D6_yldfIwYA) | Short |
 
 Same setup as the Terminator 2 project (`~/repos/t2`): MAME in lockstep through a Lua bridge.
 
