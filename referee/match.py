@@ -45,17 +45,28 @@ def step(m: Mame, rec: dict, frames: int, on_frame=None) -> None:
             on_frame(k)
 
 
-def run_match(p1: str, *, decisions: int = 300, frames: int = 12, tapes: Path = Path("tapes"),
+def pretty(spec: str) -> str:
+    model = spec.split(":", 1)[-1].removesuffix("@text")
+    return " ".join(w.capitalize() for w in model.split("-")[:2]) if model.startswith("claude-") else model
+
+
+def run_match(p1: str, *, p2: str = "none", decisions: int = 300, frames: int = 12, tapes: Path = Path("tapes"),
               tag: str = "", start: Path = Path("states/1p.sta"), log=print) -> Path:
     mid = datetime.now().strftime("%Y%m%d-%H%M%S") + (f"-{tag}" if tag else "")
     tape = tapes / mid
     (tape / "shots").mkdir(parents=True)
     shutil.copy(start, tape / "start.sta")
-    seat = P.make(p1, "Player 1", None, frames)
-    meta = {"id": mid, "p1": p1, "p2": "none", "frames_per_decision": frames, "max_decisions": decisions,
+    coop = p2 not in ("none", "")
+    if coop:   # one controller, two models taking alternate turns
+        seats = [P.make(p1, pretty(p1), pretty(p2), frames), P.make(p2, pretty(p2), pretty(p1), frames)]
+        for s in seats:
+            s.keep = 6
+    else:
+        seats = [P.make(p1, "Player 1", None, frames)]
+    meta = {"id": mid, "p1": p1, "p2": p2 if coop else "none", "frames_per_decision": frames, "max_decisions": decisions,
             "fire_on": FIRE_ON, "fire_period": FIRE_PERIOD,
             "start_state": str(start), "start_sha1": hashlib.sha1(start.read_bytes()).hexdigest(),
-            "prompt": P.rules("Player 1", None, frames), "started": time.time()}
+            "prompt": P.rules(seats[0].hero, seats[0].partner, frames), "started": time.time()}
     (tape / "meta.json").write_text(json.dumps(meta, indent=2))
     m = Mame(ROM)
     m.load(start)
@@ -77,8 +88,12 @@ def run_match(p1: str, *, decisions: int = 300, frames: int = 12, tapes: Path = 
                 out.write(json.dumps(rec) + "\n"); out.flush()
                 continue
             facts = player_facts(raw)
+            seat = seats[(n - 1) % len(seats)]
             a = seat.decide(n, shot, facts)
-            rec = {"decision": n, "frame": m.frame_number, "facts": facts, "raw": raw, "answer": a.__dict__}
+            for other in seats:
+                other.history = seat.history
+            rec = {"decision": n, "frame": m.frame_number, "facts": facts, "raw": raw, "answer": a.__dict__,
+                   "player": seat.name}
             step(m, rec, frames)
             out.write(json.dumps(rec) + "\n"); out.flush()
             log(f"#{n:4d} {seat.label()}: {'+'.join(a.buttons) or '-'} ({a.seconds:.1f}s)"

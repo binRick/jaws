@@ -32,8 +32,15 @@ Answer with ONLY one JSON object:
 
 
 
+COOP = """
+CO-OP: you are {hero}, and you share this one controller with your teammate {partner} (another AI). You take turns:
+you choose the buttons for one turn, then {partner} chooses the next, and so on. The score and the lives belong to
+the team. The recent choices below include your teammate's, with their reasons: keep the team's plan going, and
+correct it when the screen shows it is wrong."""
+
+
 def rules(hero: str, partner: str | None, frames: int) -> str:
-    return RULES.format(frames=frames)
+    return RULES.format(frames=frames) + (COOP.format(hero=hero, partner=partner) if partner else "")
 
 
 @dataclass
@@ -68,12 +75,13 @@ def parse(raw: str) -> tuple[list[str], str, str]:
     return sorted(set(b), key=MOVES.index), why, ""
 
 
-def observation(decision: int, facts: dict, history: list[dict]) -> str:
+def observation(decision: int, facts: dict, history: list[dict], me: str = "") -> str:
     lines = [f"Decision {decision}.", "Facts read from the game: " + json.dumps(facts, separators=(",", ":"))]
     if history:
-        lines.append("Your recent choices (oldest first):")
-        lines += [f"  #{h['decision']}: buttons {h['buttons']} - {h['why']}"
-                  for h in history]
+        team = any(h.get("who", me) != me for h in history)
+        lines.append(("The team's" if team else "Your") + " recent choices (oldest first):")
+        lines += [f"  #{h['decision']}{(' ' + ('you' if h.get('who', me) == me else h['who'])) if team else ''}: "
+                  f"buttons {h['buttons']} - {h['why']}" for h in history]
     return "\n".join(lines)
 
 
@@ -100,7 +108,7 @@ class Player:
             return Answer([], "", "", time.monotonic() - t, False, f"{type(e).__name__}: {e}")
         buttons, why, err = parse(raw)
         ans = Answer(buttons, why, raw, time.monotonic() - t, not err, err)
-        self.history = (self.history + [{"decision": decision, "buttons": buttons, "why": why}])[-self.keep:]
+        self.history = (self.history + [{"decision": decision, "who": self.hero, "buttons": buttons, "why": why}])[-self.keep:]
         return ans
 
     def _ask(self, decision, screenshot, facts) -> str:
@@ -112,7 +120,7 @@ class ClaudePlayer(Player):
 
     def _ask(self, decision, screenshot, facts):
         model = self.label()
-        prompt = observation(decision, facts, self.history)
+        prompt = observation(decision, facts, self.history, self.hero)
         if self.vision:
             prompt += f"\nThe current screen is the image file {Path(screenshot).absolute()} - Read it, then answer."
         # A bare game-playing session: only the Read tool, no MCP, skills, hooks or user/project settings, and the
@@ -134,7 +142,7 @@ class OllamaPlayer(Player):
     endpoint: str = "http://127.0.0.1:11434"
 
     def _ask(self, decision, screenshot, facts):
-        msg = {"role": "user", "content": observation(decision, facts, self.history)}
+        msg = {"role": "user", "content": observation(decision, facts, self.history, self.hero)}
         if self.vision:
             msg["images"] = [base64.b64encode(Path(screenshot).read_bytes()).decode()]
         body = {"model": self.label(), "stream": False, "think": False,

@@ -15,6 +15,8 @@ the replay renders to a 1080p video or a 1080x1920 Short with the game's own sou
 | [Down to one life, Claude Opus kept hunting](https://youtu.be/xF0iz1AgolM) | Short |
 | [Claude Opus lost its first life without scoring a point](https://youtu.be/3AIai938pPI) | Short |
 | [Claude Sonnet scored 560 on its first dive, then Jaws showed up](https://youtu.be/D6_yldfIwYA) | Short |
+| [**Claude Opus and Sonnet play NES Jaws together, taking turns on one controller**](https://youtu.be/zzMM_srsMjI) | co-op: one full game, team score 1,550 |
+| [Two AIs, one NES controller: Claude Opus and Sonnet take turns](https://youtu.be/B9g95fPDLWo) | Short |
 
 Same setup as the Terminator 2 project (`~/repos/t2`): MAME in lockstep through a Lua bridge.
 
@@ -25,9 +27,13 @@ unzip ~/Downloads/Jaws.zip -d rom                      # bring your own ROM; nev
 uv sync
 .venv/bin/python -I scripts/seq.py - /tmp/boot ''      # boots, presses Start, saves states/1p.sta
 .venv/bin/python -I scripts/match.py --p1 claude:claude-haiku-5-5 --decisions 2500 --tag haiku-solo
+.venv/bin/python -I scripts/match.py --p1 claude:claude-opus-5-5 --p2 claude:claude-sonnet-5-5 --decisions 6000 --tag coop
 .venv/bin/python -I scripts/render.py tapes/<id>            # 1920x1080
 .venv/bin/python -I scripts/render.py tapes/<id> --short --from N --to M
 ```
+
+Co-op (`--p2`): the game has one controller, so the two models take alternate turns and each sees the team's last
+six moves with their reasons. The render colours the panel by who has the controller.
 
 Players: `claude:<model>` (claude -p, low effort, Read tool only), `ollama:<model>`, `dummy:1`.
 

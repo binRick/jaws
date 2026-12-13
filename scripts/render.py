@@ -28,10 +28,20 @@ SF = '/System/Library/Fonts/SFNS.ttf'
 font = lambda s: ImageFont.truetype(SF, s)
 C = (70, 170, 255)
 BG, CARD, DIM, TXT, ON = (6, 8, 14), (16, 20, 32), (130, 140, 160), (238, 238, 238), (255, 210, 63)
-kind, model = meta['p1'].split(':', 1)
-model = model.removesuffix('@text')
-maker = {'claude': 'Anthropic', 'ollama': 'local model', 'dummy': 'test dummy'}.get(kind, kind)
-pretty = (' '.join(w.capitalize() for w in model.split('-')[:2]) if model.startswith('claude-') else model)
+def who(spec):
+    kind, model = spec.split(':', 1)
+    model = model.removesuffix('@text')
+    maker = {'claude': 'Anthropic', 'ollama': 'local model', 'dummy': 'test dummy'}.get(kind, kind)
+    pretty = (' '.join(w.capitalize() for w in model.split('-')[:2]) if model.startswith('claude-') else model)
+    return model, maker, pretty
+
+
+coop = meta.get('p2', 'none') != 'none'
+model, maker, pretty = who(meta['p1'])
+if coop:
+    pretty = f"{pretty} and {who(meta['p2'])[2]}"
+COL = {meta['p1']: (70, 170, 255), meta.get('p2'): (255, 140, 60)}
+last_player = [meta['p1']]
 
 if a.short:
     W, H = 1080, 1920
@@ -64,6 +74,10 @@ def panel(img, rec):
     x0, y0, x1, y1 = box
     ans = rec['answer']
     st = rec['facts']
+    spec = rec.get('player') or last_player[0]
+    last_player[0] = spec
+    model, maker, _ = who(spec)
+    C = COL.get(spec, (70, 170, 255))
     d.rounded_rectangle([x0, y0, x1, y1], 22, fill=CARD, outline=C, width=4)
     d.text((x0 + 28, y0 + 22), model, font=F_['name'], fill=C)
     if not a.short:
