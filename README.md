@@ -17,6 +17,7 @@ the replay renders to a 1080p video or a 1080x1920 Short with the game's own sou
 | [Claude Sonnet scored 560 on its first dive, then Jaws showed up](https://youtu.be/D6_yldfIwYA) | Short |
 | [**Claude Opus and Sonnet play NES Jaws together, taking turns on one controller**](https://youtu.be/zzMM_srsMjI) | co-op: one full game, team score 1,550 |
 | [Two AIs, one NES controller: Claude Opus and Sonnet take turns](https://youtu.be/B9g95fPDLWo) | Short |
+| [**How Claude learned to play NES Jaws (and kept steering a dead diver)**](https://youtu.be/GRHgODvpoEE) | narrated making-of: the setup, the findings, the funny parts (7 min) |
 
 Same setup as the Terminator 2 project (`~/repos/t2`): MAME in lockstep through a Lua bridge.
 
@@ -34,6 +35,9 @@ uv sync
 
 Co-op (`--p2`): the game has one controller, so the two models take alternate turns and each sees the team's last
 six moves with their reasons. The render colours the panel by who has the controller.
+
+The making-of video is built by `scripts/doc_assets.py` (RAM view, A/B clip), `scripts/doc_charts.py` (charts),
+`scripts/doc_make.py` (scenes) and `scripts/doc_mix.py` (Kokoro narration over the game sound).
 
 Players: `claude:<model>` (claude -p, low effort, Read tool only), `ollama:<model>`, `dummy:1`.
 
